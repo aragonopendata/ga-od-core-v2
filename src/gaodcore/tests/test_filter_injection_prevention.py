@@ -10,6 +10,7 @@ from gaodcore.operators import (
     _build_bind_clause,
 )
 from rest_framework.exceptions import ValidationError
+from exceptions import ErrorCodes
 
 
 CAR_COLUMNS = frozenset({"id", "name", "brand", "year", "price", "purchase_date"})
@@ -382,3 +383,32 @@ class TestSqliteIntegration:
         rows = session.query(table).filter(*clauses).all()
         assert len(rows) == 1
         assert rows[0].name == "Model S"
+
+
+class TestMalformedListFilters:
+    @pytest.mark.parametrize(
+        "filters",
+        [
+            [{"year": ["a", "b"]}],
+            [{"year": []}],
+            [{"$or": ["x"]}],
+            [{"$and": [1]}],
+            [{"$and": [["x"]]}],
+            [{"$or": [None]}],
+            [{"$and": [{"year": ["a"]}]}],
+            ["x"],
+            [1],
+            [["x"]],
+        ],
+    )
+    def test_malformed_filter_raises_invalid_filter(self, filters):
+        with pytest.raises(ValidationError) as error:
+            process_filters_args(filters, column_names=CAR_COLUMNS)
+        assert error.value.get_codes() == [ErrorCodes.INVALID_FILTER]
+
+    def test_valid_logical_filter_still_works(self):
+        result = process_filters_args(
+            [{"$or": [{"year": {"$gt": 2020}}, {"year": {"$lt": 2000}}]}],
+            column_names=CAR_COLUMNS,
+        )
+        assert len(result) == 1

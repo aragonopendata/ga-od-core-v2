@@ -33,6 +33,8 @@ def process_filters_args(filters: list[dict], scheme: str = "", column_names: fr
     result = []
     logger.info("Processing filters: %s", filters)
     for filter in filters:
+        if not isinstance(filter, dict):
+            _raise_invalid_filter(filter)
         for key, value in filter.items():
             if isinstance(value, dict):
                 result.extend(process_dict_filter(key, value, scheme, column_names))
@@ -57,21 +59,25 @@ def process_dict_filter(key: str, value: dict, schema: str, column_names: frozen
 
 
 def process_list_filter(key: str, value: list, column_names: frozenset = frozenset()) -> text:
+    if key not in ("$and", "$or"):
+        _raise_invalid_filter({key: value})
     clause_list = []
     for item in value:
+        if not isinstance(item, dict):
+            _raise_invalid_filter({key: value})
         clause_list.extend(process_filters_args([item], column_names=column_names))
     if key == "$and":
         return and_(*clause_list)
-    elif key == "$or":
-        return or_(*clause_list)
-    else:
-        logger.warning("Filter not valid: %s", {key: value})
-        raise ValidationError("Filter not valid: %s" % {key: value}, ErrorCodes.INVALID_FILTER)
+    return or_(*clause_list)
 
 
 def process_simple_filter(key: str, value: Any) -> text:
-    logger.warning("Filter not valid: %s", {key: value})
-    raise ValidationError("Filter not valid: %s" % {key: value}, ErrorCodes.INVALID_FILTER)
+    _raise_invalid_filter({key: value})
+
+
+def _raise_invalid_filter(invalid: Any):
+    logger.warning("Filter not valid: %s", invalid)
+    raise ValidationError("Filter not valid: %s" % (invalid,), ErrorCodes.INVALID_FILTER)
 
 
 def get_function_for_operator(operator: str) -> Callable:

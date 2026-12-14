@@ -801,6 +801,32 @@ def test_download_query_string_error_codes(
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"id": ["a", "b"]},
+        {"$or": ["x"]},
+        {"$and": [1]},
+    ],
+    ids=["list-of-values", "or-of-strings", "and-of-numbers"],
+)
+def test_malformed_list_filter_is_invalid_filter(
+    endpoint: str, filters: dict, client: Client, full_example
+):
+    """A list filter that does not hold filter objects is a 400, not a server error."""
+    response = client.get(
+        endpoint,
+        {"resource_id": full_example.resources.table.id, "filters": json.dumps(filters)},
+        HTTP_ACCEPT="application/json",
+    )
+
+    assert response.status_code == 400
+    problem = problem_of(response)
+    assert problem["error_code"] == "VALIDATION_ERROR"
+    assert field_codes(problem) == ["INVALID_FILTER"]
+
+
+@pytest.mark.django_db
 def test_download_invalid_formato_error_code(endpoint: str, client: Client):
     """``formato`` replaces the Accept header, so a bad one fails content negotiation."""
     response = client.get(endpoint, {"resource_id": 1, "formato": "dj"})
