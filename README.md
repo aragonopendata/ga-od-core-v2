@@ -101,7 +101,7 @@ Each `download_timing` line of these resources ends with ` transport=<descriptio
 
 #### Redis
 
-The shared state lives in Redis: the `redis` service of `docker-compose.yaml` (container `redis-gaodcore`), selected with `common_config.redis_url` (for example `redis://redis-gaodcore:6379/0`). The same Redis holds the page cache of `/gaodcore-transports/`. If Redis is down, the `/gaodcore-transports/` views work without cache and resources 2187 and 2190 answer `503 DATA_NOT_READY` with `Retry-After`. Without `redis_url` the page cache stays in the database cache table and each worker keeps its own copy of the internal sources, so set it in production.
+The shared state lives in Redis: the `redis-gaodcore` service of `docker-compose.yaml`, selected with `common_config.redis_url` (for example `redis://redis-gaodcore:6379/0`). The same Redis holds the page cache of `/gaodcore-transports/`. If Redis is down, the `/gaodcore-transports/` views work without cache and resources 2187 and 2190 answer `503 DATA_NOT_READY` with `Retry-After`. Without `redis_url` the page cache stays in the database cache table and each worker keeps its own copy of the internal sources, so set it in production.
 
 ## Locked accounts
 

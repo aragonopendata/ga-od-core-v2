@@ -22,7 +22,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
+      redis-gaodcore:
         condition: service_started
     networks:
       - infraestructura_opendata
@@ -58,7 +58,8 @@ services:
   # Django caches (common_config.redis_url): /gaodcore-transports/ page cache and the shared state of the
   # internal://transports/... connectors. Nothing is persisted: a restart only empties the caches. Only keys with an
   # expiry are evicted when it is full (the stops copy has none).
-  redis:
+  # Do not call this service "redis": its name becomes a DNS alias in the shared network, where CKAN already uses "redis".
+  redis-gaodcore:
     image: redis:7-alpine
     container_name: redis-gaodcore
     restart: always
